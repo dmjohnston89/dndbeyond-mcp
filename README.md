@@ -62,6 +62,19 @@ npm run compendium:download -- --fresh
 
 **Snapshots only include content your account owns outright due to copyright/IP concerns.** The downloader calls every reference endpoint without a `campaignId`, so it never pulls in content shared with you via a campaign (see `campaignId` under [Reference](#reference) below) and never enumerates your campaigns to discover what's shared. A snapshot persists to disk after the session ends, so including campaign-shared content would risk leaving a user holding an offline copy of someone else's paid sourcebook content after that campaign's access or sharing is revoked. Live tool calls don't have this problem, since nothing persists beyond the existing TTL cache — see `campaignId` under [Reference](#reference) for those.
 
+## Import Loot the Monster (optional)
+
+[Loot the Monster](https://www.storyforgerpg.com) (Immersive Adventures) is a third-party 5e book of monster harvesting and crafting: what can be cut out of each creature, the checks to do it, what the parts are worth, and what can be made from them. If you own the PDF, import it once:
+
+```bash
+npm run build
+npm run loot:import -- "/path/to/Loot_the_Monster_v1.0.pdf"
+```
+
+(or ask your MCP client to call `import_loot_the_monster` with the PDF's full path). Importing needs **Node 22.13+** — the PDF reader, `pdfjs-dist`, is an optional dependency that npm skips on older Node; the server and the loot tools themselves still run on Node 20. This parses the PDF into `~/.dndbeyond-mcp/sourcebooks/loot-the-monster.json` — about 1 MB, a few seconds — and the [Loot the Monster tools](#loot-the-monster) then read from that file. Re-run it when the book is updated. No D&D Beyond login is needed for any of it.
+
+**The book is not bundled, and must not be.** It is commercial, all-rights-reserved content, so nothing from it lives in this repository: the importer only knows the book's layout (typefaces, sizes, the drawn DC seals and Fieldcraft/Workshop/Lorecraft flags), and the text only ever exists in your own PDF and the JSON file imported from it on your machine. Don't commit that file or share it. The tests run on a small invented book laid out the same way.
+
 ## Claude Desktop Configuration
 
 Add this to your Claude Desktop configuration file, pointing at the built entrypoint (absolute path):
@@ -142,6 +155,14 @@ Most of these tools (spells, items, feats, classes, subclasses, races, backgroun
 - `search_racial_traits` — Racial trait lookup by name or race
 - `list_sources` — Source book IDs/names from D&D Beyond config
 
+### Loot the Monster
+These read a third-party book you import from your own PDF — see [Import Loot the Monster](#import-loot-the-monster-optional). Until then they answer with how to import it.
+- `get_monster_loot` — Everything harvestable from a creature: the knowledge check, harvest time, each extraction (DC, price, how to collect it, what a failed check does, what the raw part does) and the items craftable from it. Takes any common name (`Beholder`, `Young Black Dragon`, `Goblin Boss`, `Wolf`, `Githyanki`): one-paragraph beasts and family members come back with the shared parts of their table or family, and peoples with their what-they-carry table
+- `search_loot` — Search parts and crafted items across the whole book by keyword, rarity, craft kind (`fieldcraft` / `workshop` / `lorecraft`), Lorecraft site, required tool or skill, and maximum harvest DC
+- `get_loot_rules` — The harvesting and crafting rules, by section (omit `topic` to list them), including how to price parts for a creature the book doesn't cover
+- `get_lorecraft_site` — The twelve Lorecraft sites: keeper, price, how to get in, and the items made there (omit `siteName` to list them)
+- `import_loot_the_monster` — Import (or re-import) the PDF. Local/stdio only: not exposed in [HTTP mode](#remote-http-mode)
+
 ### Utility
 - `setup_auth` — Re-run login flow
 - `check_auth` — Verify the session is live (performs a real cobalt-token liveness probe against D&D Beyond, not just a config-file existence check)
@@ -190,6 +211,8 @@ Released as annotated tags (dndtools pins one by tag):
 - **`v0.8.1`** — Fixed a live-caught bug in the HTTP transport: `v0.8.0` connected one shared `McpServer` to one stateful HTTP transport for the whole process, but the underlying MCP `Server` accepts `initialize` exactly once per instance, so only the *first* remote client session ever worked — every session after it was permanently rejected with `"Server already initialized"`. Each session now gets its own `McpServer`, tracked by its `Mcp-Session-Id`; the `DdbClient` (cache/circuit-breaker/rate-limiter) is still shared across all of them.
 - **`v0.8.0`** — Added an optional **read-only HTTP transport** (`DNDBEYOND_MCP_MODE=http`) alongside the existing stdio server, for reaching this server over a network rather than only as a local subprocess. See [Remote (HTTP) mode](#remote-http-mode). `buildServer()` (in `src/server.ts`) now builds the tool/resource/prompt set without connecting a transport, so stdio (`startServer`) and HTTP (`src/http.ts`) share the same registration code; `startServer`'s own behavior is unchanged.
 - **`v0.7.0` breaking change** — every compendium `get_*` detail tool (`get_class`, `get_background`, `get_feat`, `get_item`, `get_race`, `get_spell`, `get_subclass`) now **defaults to `2024`** when `edition` is omitted, instead of silently returning whichever variant the live API happened to list first (frequently 2014). This is the same class of cross-tool trap as the `get_condition` default above — `get_spell("Fireball")` with no `edition` argument can now return a different variant than before — so it gets its own bullet rather than riding along as an ordinary fix. Fixed once in the shared `pickByEdition` helper (plus `get_subclass`'s equivalent inline selection logic) rather than per call site, so this can't be reintroduced by a future handler forgetting a guard. Confirmed via a 30-test behavioral suite (`docs/plans/2026-08-31-edition-awareness-test-plan.md`) that also validated the rest of this release's edition-awareness work end to end. Pass `edition` explicitly if you rely on the old first-listed behavior.
+
+- **Unreleased** — **Loot the Monster support**: `get_monster_loot`, `search_loot`, `get_loot_rules`, `get_lorecraft_site`, and an importer (`npm run loot:import`, or the `import_loot_the_monster` tool) that parses your own copy of the PDF into `~/.dndbeyond-mcp/sourcebooks/`. The book's content is never part of this repository. Adds `pdfjs-dist` as an optional dependency, loaded only while importing (Node 22.13+).
 
 ## Known issues
 

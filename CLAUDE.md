@@ -12,6 +12,7 @@ npm run test:watch     # Vitest watch mode
 npx vitest tests/tools/character.test.ts  # Run a single test file
 npx vitest -t "should format"            # Run tests matching name pattern
 npm run setup          # Browser-based auth flow (Playwright)
+npm run loot:import -- <pdf>  # Import the user's Loot the Monster PDF (after build)
 ```
 
 ## Architecture
@@ -47,11 +48,16 @@ MCP Client → StdioServerTransport → McpServer (src/server.ts)
 - `src/types/` — API response types, character model, reference params
 - `src/prompts/` — Six workflow prompts (session-prep, encounter-builder, etc.)
 - `src/resources/` — MCP resource templates for character/campaign data
+- `src/sourcebooks/loot-the-monster/` — Third-party sourcebook import: `pdf-reader.ts` (pdf.js → positioned lines + drawn DC seals/craft flags), `parser.ts` (lines → structured entries, keyed off typography), `store.ts` (import, load, creature lookup). Served by `src/tools/loot.ts`
 - `setup/` — Playwright browser auth flow
 
 ### Auth Flow
 
 Credentials stored at `~/.dndbeyond-mcp/config.json`. Cobalt token obtained by POSTing cookies to `auth-service.dndbeyond.com/v1/cobalt-token`, cached in memory with 30s buffer before TTL. Header construction in `DdbClient.buildHeaders()` selects cookie+bearer vs bearer-only based on URL host.
+
+### Loot the Monster (third-party book)
+
+Not a D&D Beyond API: the user imports their own PDF to `~/.dndbeyond-mcp/sourcebooks/loot-the-monster.json` and the loot tools read that file (no client, cache or auth involved). **Never commit the book's text** — not in source, tests, fixtures or docs. The parser must stay content-free (it recognises typefaces, sizes and indents), and tests use the invented book in `tests/sourcebooks/fixture.ts`. The DC beside each extraction and the Fieldcraft/Workshop/Lorecraft flag beside each item are vector drawings, not text: the reader fingerprints their outlines and the parser works out which is which from each entry's "Extraction DCs" range and each item's Site/Proficiency line.
 
 ## Testing Patterns
 
