@@ -35,6 +35,18 @@ describe("findCreature", () => {
     expect(findCreature(book, "marshling scout")?.entry.name).toBe("Reed Walkers");
   });
 
+  it("tells a family from the member that shares its name", () => {
+    const lord = book.entries.find((entry) => entry.name === "Mire Lord")!;
+    const family = { ...book.entries.find((entry) => entry.name === "Mirefolk")!, name: "Mire Lords", aliases: ["Bog Kings"] };
+    const namesakes = { ...book, entries: [family, { ...lord, aliases: ["Bog King"] }] };
+
+    expect(findCreature(namesakes, "mire lord")?.entry.name).toBe("Mire Lord");
+    expect(findCreature(namesakes, "Mire Lords")?.entry.name).toBe("Mire Lords");
+    expect(findCreature(namesakes, "Bog King")).toMatchObject({ entry: { name: "Mire Lord" }, filedUnder: "Mire Lord" });
+    expect(findCreature(namesakes, "Bog Kings")?.entry.name).toBe("Mire Lords");
+    expect(findCreature(namesakes, "Elder Mire Lord")?.entry.name).toBe("Mire Lord");
+  });
+
   it("finds one-paragraph creatures inside a family roster or beast table", () => {
     expect(findCreature(book, "pond skimmer")).toMatchObject({ entry: { name: "Mirefolk" }, row: { name: "Pond Skimmer" } });
     expect(findCreature(book, "Greater Marsh Lurker")).toMatchObject({ entry: { name: "Fin and Scale" }, row: { cr: "3" } });

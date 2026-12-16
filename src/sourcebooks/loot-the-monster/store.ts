@@ -99,13 +99,18 @@ export function allItems(book: LootBook): ItemRef[] {
   ]);
 }
 
-/** Lower-case, strip punctuation, and drop a plural "s" so "Goblin" finds "Goblins". */
-export function nameKey(name: string): string {
+/** Lower-case and strip punctuation, keeping plurals. */
+function exactKey(name: string): string {
   return name
     .toLowerCase()
     .replace(/[’']/g, "")
     .replace(/[^a-z0-9]+/g, " ")
-    .trim()
+    .trim();
+}
+
+/** `exactKey` without a plural "s", so "Goblin" finds "Goblins". */
+export function nameKey(name: string): string {
+  return exactKey(name)
     .split(" ")
     .map((word) => (word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word))
     .join(" ");
@@ -144,6 +149,15 @@ export function findCreature(book: LootBook, name: string): CreatureMatch | null
     filedUnder,
   });
 
+  // Exact names first: a family and its namesake member can differ only by the plural,
+  // and ignoring it would always give the family, hiding the member's own parts.
+  const exact = exactKey(name);
+  for (const entry of book.entries) {
+    if (exactKey(entry.name) === exact) return match(entry, null, null);
+  }
+  for (const entry of book.entries) {
+    if (entry.aliases.some((alias) => exactKey(alias) === exact)) return match(entry, null, entry.name);
+  }
   for (const entry of book.entries) {
     if (nameKey(entry.name) === key) return match(entry, null, null);
   }
