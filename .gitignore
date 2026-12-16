@@ -12,6 +12,10 @@ dist/
 # Playwright state
 .playwright-mcp/
 
+# Imported third-party sourcebooks (the user's own copy; never commit)
+loot-the-monster.json
+sourcebooks/*.json
+
 # Captured API data (may contain auth tokens)
 setup/captured-requests.json
 

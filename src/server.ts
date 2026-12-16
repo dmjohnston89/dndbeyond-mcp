@@ -45,6 +45,13 @@ import {
 } from "./tools/character.js";
 import { listCampaigns, getCampaignCharacters } from "./tools/campaign.js";
 import {
+  getMonsterLoot,
+  searchLoot,
+  getLootRules,
+  getLorecraftSite,
+  importLootTheMonster,
+} from "./tools/loot.js";
+import {
   searchSpells,
   getSpell,
   searchMonsters,
@@ -108,6 +115,7 @@ const WRITE_TOOL_NAMES = new Set([
   "add_inventory_items",
   "set_gold",
   "update_description",
+  "import_loot_the_monster",
 ]);
 
 /**
@@ -1175,6 +1183,62 @@ export async function buildServer(
         raceName: params.raceName,
         edition: params.edition,
       })
+  );
+
+  // Register Loot the Monster tools (third-party sourcebook, imported from the user's own PDF)
+  server.tool(
+    "get_monster_loot",
+    "Loot the Monster (third-party 5e harvesting sourcebook): what can be harvested from a slain creature. Returns the knowledge check, harvest time, every extraction (DC, price, how to collect it, what failure does, raw use), the items craftable from each part, family shared parts, and the what-they-carry tables for humanoids. Works for monsters, beasts and peoples by any common name.",
+    {
+      monsterName: z.string().describe("Creature name, e.g. 'Aboleth', 'Black Dragon', 'Wolf', 'Goblin', 'Beholder'"),
+    },
+    async (params) => getMonsterLoot({ monsterName: params.monsterName })
+  );
+
+  server.tool(
+    "search_loot",
+    "Search Loot the Monster for harvestable parts and crafted items across every creature, by keyword and/or filters. Use it to find what makes a given item, items of a rarity, things craftable with a tool, or what a Lorecraft site makes.",
+    {
+      query: z.string().optional().describe("Keywords matched against names, descriptions and effects (all words must match)"),
+      kind: z.enum(["part", "item", "any"]).optional().describe("Only harvested parts, only crafted items, or both (default)"),
+      rarity: z.string().optional().describe("Crafted item rarity: Common, Uncommon, Rare, Very Rare, Legendary"),
+      craft: z
+        .enum(["fieldcraft", "workshop", "lorecraft"])
+        .optional()
+        .describe("How the item is made: fieldcraft (during a rest), workshop (time and gold), lorecraft (at a special site)"),
+      site: z.string().optional().describe("Lorecraft site name (partial match)"),
+      proficiency: z.string().optional().describe("Tool or skill the crafter needs, e.g. \"Smith's Tools\""),
+      maxDc: z.coerce.number().optional().describe("Only parts (or items made from parts) with a harvest DC at or below this"),
+      limit: z.coerce.number().optional().describe("Maximum results (default 25, max 100)"),
+    },
+    async (params) => searchLoot(params)
+  );
+
+  server.tool(
+    "get_loot_rules",
+    "Loot the Monster's harvesting and crafting rules: knowledge checks by creature type, harvest checks and times, remains, Fieldcraft/Workshop/Lorecraft crafting, prices and buyers, families, beasts, peoples, and pricing parts for creatures the book doesn't cover. Omit topic to list the sections.",
+    {
+      topic: z.string().optional().describe("Section title or keyword, e.g. 'Harvest Time', 'Workshop Crafting', 'Prices'"),
+    },
+    async (params) => getLootRules({ topic: params.topic })
+  );
+
+  server.tool(
+    "get_lorecraft_site",
+    "Loot the Monster's Lorecraft sites: the special places where the rarest monster parts can be worked. Returns a site's keeper, price, how to get in, its locations, and the items made there. Omit siteName to list all sites.",
+    {
+      siteName: z.string().optional().describe("Site name (partial match), e.g. 'The Churn'"),
+    },
+    async (params) => getLorecraftSite({ siteName: params.siteName })
+  );
+
+  server.tool(
+    "import_loot_the_monster",
+    "Import your own Loot the Monster PDF so the loot tools can use it. Run once (and again after a new version of the book). The parsed book is saved on this machine under ~/.dndbeyond-mcp/sourcebooks/ and nowhere else.",
+    {
+      pdfPath: z.string().describe("Full path to the Loot the Monster PDF on this machine"),
+    },
+    async (params) => importLootTheMonster({ pdfPath: params.pdfPath })
   );
 
   return { server: realServer, client };

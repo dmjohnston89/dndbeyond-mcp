@@ -4,7 +4,14 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { buildServer } from "../../src/server.js";
 
 /** A representative sample of write tools that must never reach the HTTP transport. */
-const SOME_WRITE_TOOLS = ["update_hp", "delete_character", "cast_spell", "update_currency", "setup_auth"];
+const SOME_WRITE_TOOLS = [
+  "update_hp",
+  "delete_character",
+  "cast_spell",
+  "update_currency",
+  "setup_auth",
+  "import_loot_the_monster",
+];
 
 /** A representative sample of read/reference tools the HTTP transport exists to serve. */
 const SOME_READ_TOOLS = [
@@ -15,6 +22,10 @@ const SOME_READ_TOOLS = [
   "search_spells",
   "search_monsters",
   "check_auth",
+  "get_monster_loot",
+  "search_loot",
+  "get_loot_rules",
+  "get_lorecraft_site",
 ];
 
 async function connectedClient(server: Awaited<ReturnType<typeof buildServer>>["server"]) {
