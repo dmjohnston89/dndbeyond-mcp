@@ -270,6 +270,28 @@ function monsterVariant(over: Partial<typeof MOCK_MONSTER> & { id: number; name:
   return { ...MOCK_MONSTER, ...over };
 }
 
+describe("searchMonsters when a request fails", () => {
+  const page = Array.from({ length: 20 }, (_, i) => ({ ...MOCK_MONSTER, id: i + 1, name: `Goblin ${i}` }));
+  const clientWith = (monsterPages: Array<() => Promise<unknown>>) => {
+    let n = 0;
+    return {
+      get: vi.fn().mockResolvedValue(MOCK_CONFIG),
+      getRaw: vi.fn((url: string) => (url.includes("/Monster?") ? monsterPages[n++]() : Promise.resolve(MOCK_CONFIG))),
+    } as unknown as DdbClient;
+  };
+  const failed = () => Promise.reject(new Error("D&D Beyond API error: 429 Too Many Requests"));
+
+  it("reports the failure instead of saying there are no such monsters", async () => {
+    await expect(searchMonsters(clientWith([failed]), { name: "Goblin" })).rejects.toThrow("429");
+  });
+
+  it("keeps the pages it has when a later one fails", async () => {
+    const first = () => Promise.resolve({ data: page, pagination: { take: 20, skip: 0, currentPage: 1, pages: 3, total: 60 } });
+    const result = await searchMonsters(clientWith([first, failed]), { type: "humanoid" });
+    expect(result.content[0].text).toContain("searched 20 of 60");
+  });
+});
+
 describe("searchMonsters edition", () => {
   it("collapses cross-edition duplicates and tags only the other-edition rows", async () => {
     const data = [
