@@ -2,7 +2,7 @@
 
 A TypeScript MCP (Model Context Protocol) server for D&D Beyond. Gives Claude (and other MCP-compatible AI assistants) access to your D&D Beyond characters, campaigns, spells, monsters, items, and more.
 
-> **This is a fork** of [AlexWorland/dndbeyond-mcp](https://github.com/AlexWorland/dndbeyond-mcp). It adds **edition-aware reference lookups** (2014 vs 2024) for spells, conditions, monsters, items, classes, species/races, backgrounds, feats, class features, and racial traits — resolved via D&D Beyond's `isLegacy` flag where present, or derived from the entity's source book otherwise — plus `get_class`, `get_race`, `get_background`, and `get_feat` detail lookups, character-independent `search_subclasses`/`get_subclass`, additional reference tools (races, backgrounds, class features, racial traits, source books), optional `campaignId` support across the reference tools, a resumable **compendium snapshot downloader**, **damage/condition resistances in monster stat blocks**, and makes **`check_auth` a real session-liveness probe**. It is the MCP backend for [dndtools](https://github.com/dmjohnston89/dndtools) and is **built from source** (not published to npm — see Installation). Released via annotated tags (current: **`v0.9.1`**); see [Fork changes](#fork-changes).
+> **This is a fork** of [AlexWorland/dndbeyond-mcp](https://github.com/AlexWorland/dndbeyond-mcp). It adds **edition-aware reference lookups** (2014 vs 2024) for spells, conditions, monsters, items, classes, species/races, backgrounds, feats, class features, and racial traits — resolved via D&D Beyond's `isLegacy` flag where present, or derived from the entity's source book otherwise — plus `get_class`, `get_race`, `get_background`, and `get_feat` detail lookups, character-independent `search_subclasses`/`get_subclass`, additional reference tools (races, backgrounds, class features, racial traits, source books), optional `campaignId` support across the reference tools, a resumable **compendium snapshot downloader**, **damage/condition resistances in monster stat blocks**, and makes **`check_auth` a real session-liveness probe**. It is the MCP backend for [dndtools](https://github.com/dmjohnston89/dndtools) and is **built from source** (not published to npm — see Installation). Released via annotated tags (current: **`v0.9.2`**); see [Fork changes](#fork-changes).
 
 > **Disclaimer:** This project uses unofficial, reverse-engineered D&D Beyond endpoints. It is not affiliated with, endorsed by, or supported by D&D Beyond or Wizards of the Coast. Endpoints may change without notice.
 
@@ -22,7 +22,7 @@ This fork is **not published to npm**, so `npx dndbeyond-mcp` will not work. Bui
 ```bash
 git clone https://github.com/dmjohnston89/dndbeyond-mcp
 cd dndbeyond-mcp
-git checkout v0.9.1
+git checkout v0.9.2
 npm ci
 npm run build
 ```
@@ -214,6 +214,7 @@ Released as annotated tags (dndtools pins one by tag):
 
 - **`v0.9.0`** — **Loot the Monster support**: `get_monster_loot`, `search_loot`, `get_loot_rules`, `get_lorecraft_site`, and an importer (`npm run loot:import`, or the `import_loot_the_monster` tool) that parses your own copy of the PDF into `~/.dndbeyond-mcp/sourcebooks/`. The book's content is never part of this repository. Adds `pdfjs-dist` as an optional dependency, loaded only while importing (Node 22.13+).
 - **`v0.9.1`** — Fixes `get_monster_loot` for creatures that share a name with their family (Beholder, Vampire): it returned only the family's shared parts.
+- **`v0.9.2`** — Fixes `search_monsters` answering "No monsters found" when the request failed: it now reports the error.
 
 ## Known issues
 
