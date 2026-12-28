@@ -708,8 +708,10 @@ export async function searchMonsters(
       if (allMonsters.length >= totalInDataset) {
         break;
       }
-    } catch {
-      break; // Stop on error
+    } catch (error) {
+      // With nothing found yet, "no monsters found" would be wrong: we don't know.
+      if (pagesSearched === 0) throw error;
+      break; // Keep the pages we have
     }
   }
 
